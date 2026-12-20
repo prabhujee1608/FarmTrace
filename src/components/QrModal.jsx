@@ -37,9 +37,9 @@ export function QrLabelModal({ open, onClose, batch, farm, onOpenTrace }) {
     >
       <div
         id="printable-qr-label"
-        className="mx-auto rounded-2xl border-2 border-emerald-900 bg-white p-5 text-center shadow-xs"
+        className="mx-auto rounded-2xl border-2 border-[#5c3a1e] bg-white p-5 text-center shadow-xs"
       >
-        <div className="flex items-center justify-center gap-2 text-emerald-800">
+        <div className="flex items-center justify-center gap-2 text-[#5c3a1e]">
           <ShieldCheck className="h-5 w-5" />
           <span className="font-display text-sm font-extrabold uppercase tracking-wider">
             FarmTrace Verified ID
@@ -102,7 +102,7 @@ export function QrLabelModal({ open, onClose, batch, farm, onOpenTrace }) {
         <div className="flex gap-2">
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbb49a] bg-[#efe2d1] px-3.5 py-2 text-xs font-semibold text-[#4b3523] transition hover:bg-[#e5d2bc]"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Label
@@ -112,7 +112,7 @@ export function QrLabelModal({ open, onClose, batch, farm, onOpenTrace }) {
               onClose();
               onOpenTrace?.(batch.batch_id);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#14532d]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#5c3a1e] px-3.5 py-2 text-xs font-semibold text-[#faf4ec] transition hover:bg-[#432813]"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Open Public Page

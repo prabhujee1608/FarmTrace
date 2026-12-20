@@ -12,8 +12,8 @@
 
 body {
   font-family: "Inter", system-ui, -apple-system, sans-serif;
-  background-color: #f6f8f4;
-  color: #142318;
+  background-color: #ebe2d5;
+  color: #231a13;
 }
 
 h1, h2, h3, h4, .font-display {
@@ -24,28 +24,19 @@ h1, h2, h3, h4, .font-display {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* Crisp subtle grid pattern for hero & QR cards */
-.bg-agri-grid {
-  background-image:
-    linear-gradient(to right, rgba(22, 101, 52, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(22, 101, 52, 0.06) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-/* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #eff3ec;
+  background: #e5dacb;
 }
 ::-webkit-scrollbar-thumb {
-  background: #bcc8b8;
+  background: #b5a18a;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #96a890;
+  background: #927d66;
 }
 
 /* Printable QR Label styling */
@@ -63,7 +54,7 @@ h1, h2, h3, h4, .font-display {
     top: 24px !important;
     transform: translateX(-50%) !important;
     width: 360px !important;
-    border: 2px solid #14532d !important;
+    border: 2px solid #5c3a1e !important;
     box-shadow: none !important;
     background: #ffffff !important;
     padding: 24px !important;
@@ -76,7 +67,7 @@ h1, h2, h3, h4, .font-display {
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -85,5 +76,5 @@ h1, h2, h3, h4, .font-display {
 }
 
 .animate-fade-up {
-  animation: fadeUp 0.35s ease-out both;
+  animation: fadeUp 0.3s ease-out both;
 }

@@ -1,401 +1,526 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  Blocks,
   CheckCircle2,
   ClipboardCheck,
-  Mic,
+  Clock,
+  FileCheck2,
+  MapPin,
+  Plus,
   QrCode,
-  Search,
-  ShieldAlert,
   ShieldCheck,
   Sprout,
   Store,
   Truck,
-  UserCog,
+  Users,
 } from 'lucide-react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { useStore } from '../context/StoreContext';
-import { Badge, Card } from '../components/ui';
-import { formatCurrency, formatDate, getPublicTraceUrl } from '../utils/format';
-import { generateQrDataUrl } from '../utils/qr';
+import { Badge, Card, MiniProgressRing, StatCard } from '../components/ui';
+import { QrLabelModal } from '../components/QrModal';
+import { formatDate } from '../utils/format';
 
-const WORKFLOW_STEPS = [
-  { step: '01', title: 'Admin verifies', desc: 'Approve farmer, inspector, transporter & retail IDs' },
-  { step: '02', title: 'Harvest registered', desc: 'Crop, farm origin, quantity & optional photo logged' },
-  { step: '03', title: 'Batch ID & QR', desc: 'Unique FT-2026 ID linked to public read-only page' },
-  { step: '04', title: 'Quality check', desc: 'Pass / Fail / Review with lab evidence URI' },
-  { step: '05', title: '2-sided handover', desc: 'Sender & receiver confirm; mismatches auto-flagged' },
-  { step: '06', title: 'Price milestones', desc: 'Disclosed farm-gate → wholesale → retail prices' },
-  { step: '07', title: 'Retail intake', desc: 'Store confirms arrival & prints shelf QR label' },
-  { step: '08', title: 'Customer scan', desc: 'Verify origin, timeline & SHA-256 record hashes' },
-];
+/**
+ * Computes a batch's end-to-end journey completion percentage (0..100).
+ */
+function getBatchProgress(batch, checks, transfers) {
+  let score = 25; // Harvest registered
+  if (checks.some((c) => c.batch_id === batch.batch_id)) score += 25;
+  if (transfers.some((t) => t.batch_id === batch.batch_id)) score += 25;
+  if (batch.status === 'At Retail') score += 25;
+  else if (batch.status === 'At Distributor') score += 15;
+  return score;
+}
 
-export function LandingPage({ navigate }) {
-  const { state, setActiveUserId } = useStore();
-  const [query, setQuery] = useState('FT-2026-001');
-  const [demoQr, setDemoQr] = useState('');
+/**
+ * Semi-circular segmented health/integrity gauge inspired by AgriVision.
+ */
+function IntegrityGauge({ score = 88 }) {
+  const pct = Math.max(0, Math.min(100, score));
+  const totalSegments = 16;
+  const activeSegments = Math.round((pct / 100) * totalSegments);
+  const cx = 120;
+  const cy = 112;
+  const r = 82;
 
-  const featured = state?.batches.find((b) => b.batch_id === 'FT-2026-001') || state?.batches[0];
-  const featuredFarm = state?.farms.find((f) => f.farm_id === featured?.farm_id);
-  const featuredPrices = state?.priceEvents.filter((p) => p.batch_id === featured?.batch_id) || [];
-  const mismatchCount = state?.transfers.filter((t) => t.status === 'Mismatch Flagged').length || 0;
-  const verifiedChecks = state?.qualityChecks.filter((q) => Boolean(q.evidence_uri)).length || 0;
-
-  useEffect(() => {
-    if (!featured) return;
-    generateQrDataUrl(getPublicTraceUrl(featured.batch_id), 160).then(setDemoQr);
-  }, [featured]);
-
-  const handleLookup = (e) => {
-    e.preventDefault();
-    const cleaned = query.trim().toUpperCase();
-    if (!cleaned) return;
-    navigate(`trace/${encodeURIComponent(cleaned)}`);
-  };
-
-  const launchRole = (userId, route) => {
-    if (userId) setActiveUserId(userId);
-    navigate(route);
+  const getColor = (i) => {
+    const ratio = i / (totalSegments - 1);
+    if (ratio < 0.35) return '#ea6a38';
+    if (ratio < 0.65) return '#eab32e';
+    return '#2b9348';
   };
 
   return (
-    <div className="space-y-12 pb-16">
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-[#dde5d8] bg-gradient-to-br from-[#0f2f1c] via-[#144326] to-[#1b5e34] text-white">
-        <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#bbf7d0_1px,transparent_1px)] [background-size:24px_24px]" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3.5 py-1 text-xs font-semibold text-emerald-100">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Agricultural Supply-Chain Transparency
-            </span>
+    <div className="relative mx-auto flex flex-col items-center">
+      <svg viewBox="0 0 240 130" className="w-full max-w-[230px]">
+        {Array.from({ length: totalSegments }).map((_, i) => {
+          const startAngle = Math.PI + (i * Math.PI) / totalSegments + 0.035;
+          const endAngle = Math.PI + ((i + 1) * Math.PI) / totalSegments - 0.035;
+          const x1 = cx + r * Math.cos(startAngle);
+          const y1 = cy + r * Math.sin(startAngle);
+          const x2 = cx + r * Math.cos(endAngle);
+          const y2 = cy + r * Math.sin(endAngle);
+          const active = i < activeSegments;
+          return (
+            <path
+              key={i}
+              d={`M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`}
+              fill="none"
+              stroke={active ? getColor(i) : '#e5dacb'}
+              strokeWidth="18"
+              strokeLinecap="butt"
+            />
+          );
+        })}
+        <text
+          x={cx}
+          y={cy - 18}
+          textAnchor="middle"
+          className="fill-[#231a13] font-display text-[36px] font-extrabold"
+        >
+          {pct}%
+        </text>
+        <text
+          x={cx}
+          y={cy + 2}
+          textAnchor="middle"
+          className="fill-[#7a6450] text-[12px] font-medium"
+        >
+          Integrity Index
+        </text>
+      </svg>
+    </div>
+  );
+}
 
-            <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-              From farm gate to retail shelf —{' '}
-              <span className="text-[#86efac]">every batch verifiable.</span>
-            </h1>
+const PIN_POSITIONS = [
+  { top: '26%', left: '34%' },
+  { top: '44%', left: '54%' },
+  { top: '28%', left: '72%' },
+  { top: '62%', left: '26%' },
+];
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-emerald-100/90 sm:text-lg">
-              FarmTrace gives every produce batch a unique ID, scannable QR code, quality inspection evidence, two-sided handover verification, disclosed price milestones, and tamper-evident SHA-256 event proofs.
-            </p>
+export function LandingPage({ navigate }) {
+  const { state, activeUser } = useStore();
+  const batches = state?.batches || [];
+  const checks = state?.qualityChecks || [];
+  const transfers = state?.transfers || [];
+  const users = state?.users || [];
+  const farms = state?.farms || [];
 
-            {/* Quick Batch Search */}
-            <form
-              onSubmit={handleLookup}
-              className="mt-8 flex max-w-xl flex-col gap-2.5 rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-sm sm:flex-row"
-            >
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Enter Batch ID (e.g. FT-2026-001)"
-                  className="w-full rounded-xl bg-white py-2.5 pl-10 pr-4 font-mono text-sm font-semibold text-[#142318] placeholder:font-sans placeholder:font-normal placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                />
-              </div>
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4ade80] px-5 py-2.5 text-sm font-bold text-[#0f2f1c] transition hover:bg-[#86efac]"
-              >
-                <QrCode className="h-4 w-4" />
-                Trace Batch
-              </button>
-            </form>
+  const [selectedId, setSelectedId] = useState(batches[0]?.batch_id || 'FT-2026-001');
+  const [qrBatch, setQrBatch] = useState(null);
 
-            {/* Quick stats row */}
-            <div className="mt-8 grid max-w-xl grid-cols-3 gap-4 border-t border-white/15 pt-6 text-emerald-50">
-              <div>
-                <p className="font-display text-2xl font-extrabold">{state?.batches.length || 0}</p>
-                <p className="text-xs text-emerald-200/80">Active batches</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-extrabold">{state?.auditEvents.length || 0}</p>
-                <p className="text-xs text-emerald-200/80">Hashed events</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-extrabold">{mismatchCount}</p>
-                <p className="text-xs text-emerald-200/80">Mismatch alerts</p>
-              </div>
-            </div>
-          </div>
+  const selectedBatch = batches.find((b) => b.batch_id === selectedId) || batches[0];
+  const selectedFarm = farms.find((f) => f.farm_id === selectedBatch?.farm_id);
+  const selectedProgress = selectedBatch
+    ? getBatchProgress(selectedBatch, checks, transfers)
+    : 0;
+  const selectedMismatch = transfers.find(
+    (t) => t.batch_id === selectedBatch?.batch_id && t.status === 'Mismatch Flagged'
+  );
 
-          {/* Right Live Batch Preview Card */}
-          <div className="lg:col-span-5">
-            {featured && (
-              <div className="rounded-3xl border border-white/20 bg-white p-5 text-[#142318] shadow-2xl">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                      Live Demo Scenario · Scan or Open
-                    </span>
-                    <h2 className="mt-1 font-mono text-xl font-extrabold">{featured.batch_id}</h2>
-                    <p className="text-sm font-semibold text-stone-700">
-                      {featured.crop} · {featured.quantity} {featured.unit}
-                    </p>
-                  </div>
-                  <Badge label={featured.status} />
-                </div>
+  // Metrics
+  const verifiedChecks = checks.filter((c) => Boolean(c.evidence_uri)).length;
+  const evidenceRate = checks.length ? Math.round((verifiedChecks / checks.length) * 100) : 0;
+  const mismatches = transfers.filter((t) => t.status === 'Mismatch Flagged');
+  const reviewChecks = checks.filter((c) => c.result === 'Needs Review' || c.result === 'Fail');
+  const confirmedHandovers = transfers.filter((t) => t.received_qty !== null).length;
+  const verifiedUsers = users.filter((u) => u.verification_status === 'Verified').length;
+  const totalKg = batches.reduce((acc, b) => acc + Number(b.quantity || 0), 0);
 
-                <div className="mt-4 flex items-center gap-4 rounded-2xl bg-[#f4f7f1] p-3.5">
-                  {demoQr ? (
-                    <img
-                      src={demoQr}
-                      alt="FT-2026-001 QR Code"
-                      className="h-24 w-24 shrink-0 rounded-xl border border-stone-200 bg-white p-1"
-                    />
-                  ) : (
-                    <div className="h-24 w-24 shrink-0 rounded-xl bg-stone-200" />
-                  )}
-                  <div className="space-y-1.5 text-xs">
-                    <p className="font-semibold text-[#142318]">
-                      Origin: {featuredFarm ? `${featuredFarm.district}, ${featuredFarm.state}` : 'UP'}
-                    </p>
-                    <p className="text-stone-600">
-                      Harvested: {formatDate(featured.harvest_date)}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                        <CheckCircle2 className="h-3 w-3" /> Inspected
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">
-                        <ShieldCheck className="h-3 w-3" /> Cert Attached
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-800">
-                        <AlertTriangle className="h-3 w-3" /> 5 kg Flag
-                      </span>
-                    </div>
-                  </div>
-                </div>
+  const healthyCount = batches.filter((b) => ['At Retail', 'Inspected', 'At Distributor'].includes(b.status)).length;
+  const transitCount = batches.filter((b) => ['In Transit', 'Harvested'].includes(b.status)).length;
+  const alertBatchCount = batches.filter((b) => ['Needs Review', 'Failed', 'Recalled'].includes(b.status)).length;
 
-                {/* Price progression */}
-                {featuredPrices.length > 0 && (
-                  <div className="mt-4 grid grid-cols-3 gap-2">
-                    {featuredPrices.slice(0, 3).map((pe) => (
-                      <div key={pe.price_id} className="rounded-xl border border-stone-100 bg-stone-50 p-2.5 text-center">
-                        <p className="text-[10px] font-semibold text-stone-500">
-                          {pe.stage.replace(' Price', '').replace(' Sale', '')}
-                        </p>
-                        <p className="mt-0.5 font-display text-base font-extrabold text-[#14532d]">
-                          {formatCurrency(pe.amount)}/{pe.unit}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+  const integrityScore = useMemo(() => {
+    const base = 70 + Math.round(evidenceRate * 0.25) - mismatches.length * 4 - reviewChecks.length * 3;
+    return Math.max(40, Math.min(99, base));
+  }, [evidenceRate, mismatches.length, reviewChecks.length]);
 
-                <button
-                  onClick={() => navigate(`trace/${featured.batch_id}`)}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#166534] py-3 text-sm font-bold text-white transition hover:bg-[#14532d]"
-                >
-                  Open Public Traceability Page
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-          </div>
+  const donutData = [
+    { name: 'Verified / Ready', value: healthyCount, color: '#2b9348' },
+    { name: 'In Progress', value: transitCount, color: '#eab32e' },
+    { name: 'Needs Attention', value: alertBatchCount, color: '#dc4f43' },
+  ].filter((d) => d.value > 0);
+
+  const firstName = (activeUser?.name || 'Farmer').split(' ')[0];
+
+  const getToneDot = (status) => {
+    if (['At Retail', 'Inspected', 'At Distributor'].includes(status)) return 'bg-[#2b9348]';
+    if (['In Transit', 'Harvested'].includes(status)) return 'bg-[#eab32e]';
+    return 'bg-[#dc4f43]';
+  };
+
+  const getRingColor = (status) => {
+    if (['Needs Review', 'Failed', 'Recalled'].includes(status)) return '#dc4f43';
+    if (['In Transit', 'Harvested'].includes(status)) return '#d99b1e';
+    return '#1f7a45';
+  };
+
+  return (
+    <div className="mx-auto max-w-[1380px] space-y-5 px-4 py-6 sm:px-6 pb-12">
+      {/* AgFarm Greeting Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#231a13] sm:text-[26px]">
+            Hey {firstName} 👋, welcome back!
+          </h1>
+          <p className="text-xs text-[#755e49]">
+            Live overview of your agricultural supply-chain batches, quality checks & tamper-evident proofs.
+          </p>
         </div>
-      </section>
-
-      {/* Honest Transparency Notice */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-            <div>
-              <p className="text-sm font-bold text-amber-950">
-                Built on honest trust labels — not hype
-              </p>
-              <p className="text-xs leading-relaxed text-amber-900/90">
-                Blockchain makes submitted records tamper-evident, but cannot guarantee physical crop authenticity by itself. FarmTrace keeps personal contact data off-chain and distinguishes <span className="font-semibold">Recorded</span>, <span className="font-semibold">Inspected</span>, and <span className="font-semibold">Certificate Attached</span> states.
-              </p>
-            </div>
-          </div>
+        <div className="flex items-center gap-2.5">
           <button
-            onClick={() => navigate('ledger')}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
+            onClick={() => navigate('trace/FT-2026-001')}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#d6c3ad] bg-[#fcfaf6] px-4 py-2 text-xs font-semibold text-[#4d3929] transition hover:bg-[#efe4d6]"
           >
-            <Blocks className="h-3.5 w-3.5" />
-            On-Chain vs Off-Chain
+            <QrCode className="h-3.5 w-3.5 text-[#1f7a45]" />
+            Scan QR Demo
+          </button>
+          <button
+            onClick={() => navigate('farmer')}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1f7a45] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#176135]"
+          >
+            <Plus className="h-4 w-4" />
+            Add Batch
           </button>
         </div>
-      </section>
+      </div>
 
-      {/* Role Dashboards */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-6">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">
-            Interactive Demo Workspaces
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-extrabold text-[#142318] sm:text-3xl">
-            Step through every role in the supply chain
-          </h2>
-        </div>
+      {/* AgFarm 2×4 Compact Metric Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard icon={Sprout} label="Active Batches" value={batches.length} tone="green" />
+        <StatCard icon={ClipboardCheck} label="Quality Checks" value={checks.length} tone="sky" />
+        <StatCard icon={AlertTriangle} label="Flagged Alerts" value={mismatches.length + reviewChecks.length} tone="amber" />
+        <StatCard icon={Clock} label="QR Trace Time" value={`${state?.lastTraceMs || 142} ms`} tone="brown" />
+        <StatCard icon={Truck} label="2-Sided Handovers" value={confirmedHandovers} tone="indigo" />
+        <StatCard icon={FileCheck2} label="Evidence Rate" value={`${evidenceRate}%`} tone="green" />
+        <StatCard icon={Users} label="Verified Partners" value={`${verifiedUsers}/${users.length}`} tone="brown" />
+        <StatCard icon={Store} label="Total Harvest" value={`${totalKg.toLocaleString('en-IN')} kg`} tone="emerald" />
+      </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            {
-              title: 'Farmer Dashboard',
-              desc: 'Register harvest batches, generate printable QR labels, save offline drafts, or use Hindi voice entry.',
-              icon: Sprout,
-              tone: 'bg-emerald-100 text-emerald-800',
-              tag: 'Voice + Offline',
-              action: () => launchRole('usr-farmer-1', 'farmer'),
-            },
-            {
-              title: 'Quality Inspector',
-              desc: 'Review pending batches, enter moisture/pesticide/brix checks, and attach lab certificates.',
-              icon: ClipboardCheck,
-              tone: 'bg-sky-100 text-sky-800',
-              tag: `${verifiedChecks} with evidence`,
-              action: () => launchRole('usr-inspector-1', 'inspector'),
-            },
-            {
-              title: 'Transfer & Handover',
-              desc: 'Initiate dispatch and perform two-sided confirmation. Quantity mismatches trigger instant alerts.',
-              icon: Truck,
-              tone: 'bg-amber-100 text-amber-800',
-              tag: `${mismatchCount} flagged`,
-              action: () => launchRole('usr-transporter-1', 'transfers'),
-            },
-            {
-              title: 'Distributor & Retailer',
-              desc: 'Accept or reject incoming deliveries and record disclosed farm-gate, wholesale & retail prices.',
-              icon: Store,
-              tone: 'bg-indigo-100 text-indigo-800',
-              tag: 'Price transparency',
-              action: () => launchRole('usr-distributor-1', 'market'),
-            },
-            {
-              title: 'Admin, Alerts & Recall',
-              desc: 'Verify participant accounts, review exceptions, issue recalls, and inspect hackathon KPI metrics.',
-              icon: UserCog,
-              tone: 'bg-slate-200 text-slate-800',
-              tag: 'Recall trace',
-              action: () => launchRole('usr-admin-1', 'admin'),
-            },
-            {
-              title: 'Customer QR Page',
-              desc: 'No login required. View batch origin, timeline, price breakdown & live SHA-256 hash verification.',
-              icon: QrCode,
-              tone: 'bg-lime-100 text-lime-800',
-              tag: 'Public read-only',
-              action: () => navigate('trace/FT-2026-001'),
-            },
-          ].map((card) => {
-            const Icon = card.icon;
+      {/* AgriVision Signature 3-Column Bento Showcase */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Left: Interactive Batch Zones + Insight Card */}
+        <div className="flex flex-col gap-3 lg:col-span-3">
+          {batches.slice(0, 3).map((b) => {
+            const active = b.batch_id === selectedBatch?.batch_id;
+            const prog = getBatchProgress(b, checks, transfers);
             return (
-              <Card
-                key={card.title}
-                className="group flex flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.tone}`}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-semibold text-stone-600">
-                      {card.tag}
-                    </span>
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-[#142318]">
-                    {card.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
-                    {card.desc}
-                  </p>
-                </div>
-                <button
-                  onClick={card.action}
-                  className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#166534] transition group-hover:gap-2.5"
-                >
-                  Open workspace
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 8-Step Workflow */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <Card className="p-6 sm:p-8 bg-agri-grid">
-          <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">
-                End-to-End Workflow
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-extrabold text-[#142318]">
-                How a batch moves from seed to shelf
-              </h2>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200">
-              <Mic className="h-3.5 w-3.5" /> Supports Hindi voice & offline drafts
-            </span>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {WORKFLOW_STEPS.map((s) => (
-              <div
-                key={s.step}
-                className="rounded-xl border border-[#dde5d8] bg-white p-4 shadow-xs"
-              >
-                <span className="font-mono text-xs font-bold text-emerald-700">{s.step}</span>
-                <h3 className="mt-1 font-display text-sm font-bold text-[#142318]">
-                  {s.title}
-                </h3>
-                <p className="mt-1 text-xs text-stone-600">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </section>
-
-      {/* All Sample Batches Strip */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-xl font-extrabold text-[#142318]">
-            Registered Produce Batches
-          </h2>
-          <span className="text-xs font-semibold text-stone-500">
-            Click any batch to inspect its public QR journey
-          </span>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {state?.batches.map((b) => {
-            const farm = state.farms.find((f) => f.farm_id === b.farm_id);
-            return (
-              <Card
+              <button
                 key={b.batch_id}
-                className="overflow-hidden transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md cursor-pointer"
+                onClick={() => setSelectedId(b.batch_id)}
+                className={`w-full rounded-2xl border p-4 text-left transition ${
+                  active
+                    ? 'border-[#1f7a45] bg-[#fcfaf6] ring-2 ring-[#1f7a45]/15 shadow-sm'
+                    : 'border-[#ddd1c1] bg-[#fcfaf6] hover:border-[#bba58c]'
+                }`}
               >
-                <button
-                  onClick={() => navigate(`trace/${b.batch_id}`)}
-                  className="w-full text-left"
-                >
-                  <div className="relative h-32 w-full overflow-hidden bg-stone-100">
-                    <img src={b.photo} alt={b.crop} className="h-full w-full object-cover" />
-                    <div className="absolute right-2.5 top-2.5">
-                      <Badge label={b.status} />
-                    </div>
-                  </div>
-                  <div className="p-4">
-                    <p className="font-mono text-xs font-bold text-emerald-700">{b.batch_id}</p>
-                    <h3 className="mt-0.5 font-display text-base font-bold text-[#142318]">
-                      {b.crop}
-                    </h3>
-                    <p className="mt-1 text-xs text-stone-500">
-                      {b.quantity} {b.unit} · {farm ? `${farm.district}, ${farm.state}` : 'India'}
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-xs font-bold text-[#231a13]">{b.batch_id}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-[#5b4634]">
+                      <span className={`h-2 w-2 rounded-full ${getToneDot(b.status)}`} />
+                      {b.status}
                     </p>
                   </div>
-                </button>
-              </Card>
+                  <span className="rounded-lg bg-[#f0e5d7] px-2 py-0.5 font-mono text-[11px] font-bold text-[#5c3a1e]">
+                    {prog}%
+                  </span>
+                </div>
+                <p className="mt-2 truncate text-xs text-[#755e49]">
+                  {b.crop} · {b.quantity} {b.unit}
+                </p>
+              </button>
             );
           })}
+
+          {/* Insight Callout (AgriVision style) */}
+          <Card className="flex flex-1 flex-col justify-between bg-gradient-to-br from-[#fcfaf6] to-[#f1e7d9] p-4">
+            <div>
+              <p className="font-display text-sm font-bold text-[#231a13]">Traceability Insight</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#6b5540]">
+                {mismatches.length > 0
+                  ? `${mismatches.length} weight mismatch flagged on ${mismatches[0].batch_id} (${mismatches[0].mismatch_kg} ${mismatches[0].unit} gap). Review handover proof.`
+                  : 'All active batch handovers match dispatched quantities. Ready for customer QR verification.'}
+              </p>
+            </div>
+            <button
+              onClick={() => navigate(`trace/${mismatches[0]?.batch_id || selectedBatch?.batch_id}`)}
+              className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#1f7a45] py-2 text-xs font-bold text-white transition hover:bg-[#176135]"
+            >
+              Inspect Batch <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </Card>
         </div>
-      </section>
+
+        {/* Center: Photorealistic Aerial Farm Spotlight (AgriVision centerpiece!) */}
+        <div className="relative min-h-[360px] overflow-hidden rounded-3xl border border-[#cfc0ab] shadow-md lg:col-span-6">
+          <img
+            src="/farm-aerial.jpg"
+            alt="Monitored agricultural supply-chain farm zones"
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1f160f]/65 via-transparent to-[#1f160f]/20" />
+
+          {/* Floating clickable batch pins */}
+          {batches.slice(0, 4).map((b, i) => {
+            const pos = PIN_POSITIONS[i % PIN_POSITIONS.length];
+            const isSel = b.batch_id === selectedBatch?.batch_id;
+            return (
+              <button
+                key={b.batch_id}
+                onClick={() => setSelectedId(b.batch_id)}
+                style={{ top: pos.top, left: pos.left }}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-3 py-1 font-mono text-[11px] font-bold backdrop-blur-md transition ${
+                  isSel
+                    ? 'scale-105 bg-[#fcfaf6] text-[#176135] shadow-lg ring-2 ring-[#1f7a45]'
+                    : 'bg-[#231a13]/65 text-white hover:bg-[#231a13]/85'
+                }`}
+              >
+                <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${getToneDot(b.status)}`} />
+                {b.batch_id}
+              </button>
+            );
+          })}
+
+          {/* Glassmorphic Active Batch Overlay Card (AgriVision style) */}
+          {selectedBatch && (
+            <div className="absolute bottom-4 left-4 right-4 mx-auto max-w-sm rounded-2xl border border-white/25 bg-[#231a13]/78 p-4 text-white shadow-2xl backdrop-blur-md">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-[#f2d09c]">
+                    <MapPin className="h-3.5 w-3.5" />
+                    {selectedBatch.batch_id} · {selectedBatch.crop}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#e5d9c9]">
+                    {selectedFarm ? `${selectedFarm.district}, ${selectedFarm.state}` : 'Verified Farm'} ·{' '}
+                    {selectedMismatch ? `${selectedMismatch.mismatch_kg} kg gap flagged` : selectedBatch.status}
+                  </p>
+                </div>
+                <span className="font-mono text-sm font-bold text-[#8be09e]">{selectedProgress}%</span>
+              </div>
+
+              <div className="mt-3">
+                <div className="mb-1 flex justify-between text-[10px] text-[#e5d9c9]">
+                  <span>Supply-chain completion</span>
+                  <span>{formatDate(selectedBatch.harvest_date)}</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/20">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#58c474] to-[#eab32e]"
+                    style={{ width: `${selectedProgress}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="mt-3.5 grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => navigate(`trace/${selectedBatch.batch_id}`)}
+                  className="rounded-xl bg-[#1f7a45] py-2 text-xs font-bold text-white transition hover:bg-[#176135]"
+                >
+                  Open QR Trace
+                </button>
+                <button
+                  onClick={() => setQrBatch(selectedBatch)}
+                  className="rounded-xl bg-[#fcfaf6] py-2 text-xs font-bold text-[#231a13] transition hover:bg-[#efe4d6]"
+                >
+                  Print QR Label
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Summary Gauge (AgriVision) + Donut (AgFarm) */}
+        <div className="flex flex-col gap-4 lg:col-span-3">
+          <Card className="p-4 sm:p-5">
+            <h2 className="font-display text-base font-bold text-[#231a13]">Summary</h2>
+            <div className="mt-1">
+              <IntegrityGauge score={integrityScore} />
+            </div>
+            <div className="mt-2 space-y-2 border-t border-[#e5dacb] pt-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#6b5540]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#1f7a45]" /> Hashed Events
+                </span>
+                <span className="font-bold text-[#231a13]">{state?.auditEvents.length || 0}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#6b5540]">
+                  <FileCheck2 className="h-3.5 w-3.5 text-[#22647e]" /> QC Evidence
+                </span>
+                <span className="font-bold text-[#231a13]">{evidenceRate}%</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#6b5540]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#6b4423]" /> Handovers Done
+                </span>
+                <span className="font-bold text-[#231a13]">
+                  {confirmedHandovers}/{transfers.length}
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="flex-1 p-4 sm:p-5">
+            <h2 className="font-display text-base font-bold text-[#231a13]">Batch Health</h2>
+            <div className="mt-2 h-32 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={donutData}
+                    dataKey="value"
+                    innerRadius="56%"
+                    outerRadius="88%"
+                    paddingAngle={4}
+                    stroke="none"
+                  >
+                    {donutData.map((entry, idx) => (
+                      <Cell key={idx} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ borderRadius: 10, fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-2 space-y-1.5 text-xs">
+              {donutData.map((d) => (
+                <div key={d.name} className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-[#5b4634]">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: d.color }} />
+                    {d.name}
+                  </span>
+                  <span className="font-bold text-[#231a13]">{d.value}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      {/* Bottom 2-Column Section (AgFarm Field Status + Alerts/Schedule) */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <Card className="overflow-hidden lg:col-span-8">
+          <div className="flex items-center justify-between border-b border-[#e5dacb] px-5 py-3.5">
+            <h2 className="font-display text-base font-bold text-[#231a13]">Batch Status</h2>
+            <button
+              onClick={() => navigate('farmer')}
+              className="rounded-full border border-[#d6c3ad] px-3 py-1 text-[11px] font-semibold text-[#5b4634] hover:bg-[#efe4d6]"
+            >
+              Manage All
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#f4ece0] text-[11px] font-semibold uppercase tracking-wider text-[#755e49]">
+                <tr>
+                  <th className="px-5 py-3">Batch</th>
+                  <th className="px-5 py-3">Crop</th>
+                  <th className="px-5 py-3">Progress</th>
+                  <th className="px-5 py-3">Qty</th>
+                  <th className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e8dccb]">
+                {batches.map((b) => {
+                  const prog = getBatchProgress(b, checks, transfers);
+                  return (
+                    <tr
+                      key={b.batch_id}
+                      onClick={() => navigate(`trace/${b.batch_id}`)}
+                      className="cursor-pointer transition hover:bg-[#f4ece0]/65"
+                    >
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={b.photo}
+                            alt={b.crop}
+                            className="h-9 w-9 rounded-lg object-cover border border-[#d6c3ad]"
+                          />
+                          <span className="font-mono font-bold text-[#5c3a1e]">{b.batch_id}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 font-medium text-[#231a13]">{b.crop}</td>
+                      <td className="px-5 py-3">
+                        <MiniProgressRing value={prog} color={getRingColor(b.status)} />
+                      </td>
+                      <td className="px-5 py-3 font-mono text-[#5b4634]">
+                        {b.quantity} {b.unit}
+                      </td>
+                      <td className="px-5 py-3">
+                        <Badge label={b.status} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        {/* Right: Quick Alerts & Schedule */}
+        <Card className="p-5 lg:col-span-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-bold text-[#231a13]">Supply Alerts</h2>
+            <button
+              onClick={() => navigate('admin')}
+              className="text-xs font-semibold text-[#1f7a45] hover:underline"
+            >
+              View All
+            </button>
+          </div>
+          <div className="mt-4 space-y-3">
+            {mismatches.map((t) => (
+              <button
+                key={t.transfer_id}
+                onClick={() => navigate(`trace/${t.batch_id}`)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#edd4a6] bg-[#f9ecd3]/65 px-3.5 py-3 text-left text-xs transition hover:bg-[#f9ecd3]"
+              >
+                <div>
+                  <p className="font-bold text-[#6b410a]">Weight Mismatch</p>
+                  <p className="text-[11px] text-[#7a5a26]">
+                    {t.batch_id} · {t.mismatch_kg} {t.unit} difference
+                  </p>
+                </div>
+                <span className="font-bold text-[#8a5214]">→</span>
+              </button>
+            ))}
+            {reviewChecks.map((c) => (
+              <button
+                key={c.check_id}
+                onClick={() => navigate(`trace/${c.batch_id}`)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#ecc2bc] bg-[#f9e1de]/65 px-3.5 py-3 text-left text-xs transition hover:bg-[#f9e1de]"
+              >
+                <div>
+                  <p className="font-bold text-[#8c2d23]">Inspection {c.result}</p>
+                  <p className="text-[11px] text-[#7c3e36]">{c.batch_id} needs review</p>
+                </div>
+                <span className="font-bold text-[#8c2d23]">→</span>
+              </button>
+            ))}
+            <div className="flex items-center justify-between rounded-xl border border-[#e2d3bf] bg-[#f4ece0] px-3.5 py-3 text-xs">
+              <div>
+                <p className="font-bold text-[#231a13]">On-Chain Anchor</p>
+                <p className="text-[11px] text-[#755e49]">Polygon Amoy (Simulated)</p>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#e3eee1] px-2 py-0.5 text-[10px] font-bold text-[#1f7a45]">
+                ✓ Active
+              </span>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <QrLabelModal
+        open={Boolean(qrBatch)}
+        onClose={() => setQrBatch(null)}
+        batch={qrBatch}
+        farm={farms.find((f) => f.farm_id === qrBatch?.farm_id)}
+        onOpenTrace={(id) => navigate(`trace/${id}`)}
+      />
     </div>
   );
 }

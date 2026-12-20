@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   CloudOff,
   ExternalLink,
-  MapPin,
   Mic,
   MicOff,
   Plus,
@@ -18,22 +17,14 @@ import { CROP_PRESETS, getCropImage } from '../data/seed';
 import { formatDate, todayISO } from '../utils/format';
 
 const HINDI_SAMPLE_PROMPTS = [
-  { text: '500 किलो टमाटर', crop: 'Tomatoes', qty: 500, unit: 'kg', variety: 'Pusa Ruby' },
-  { text: '1000 किलो गेहूं', crop: 'Wheat', qty: 1000, unit: 'kg', variety: 'Sharbati' },
-  { text: '300 किलो आलू', crop: 'Potatoes', qty: 300, unit: 'kg', variety: 'Kufri Jyoti' },
-  { text: '400 किलो प्याज', crop: 'Onions', qty: 400, unit: 'kg', variety: 'Nashik Red' },
+  { text: '500 किलो टमाटर' },
+  { text: '1000 किलो गेहूं' },
+  { text: '300 किलो आलू' },
+  { text: '400 किलो प्याज' },
 ];
 
 export function FarmerDashboard({ navigate }) {
-  const {
-    state,
-    activeUser,
-    offlineMode,
-    createBatch,
-    syncOfflineQueue,
-    showToast,
-  } = useStore();
-
+  const { state, offlineMode, createBatch, syncOfflineQueue, showToast } = useStore();
   const [createOpen, setCreateOpen] = useState(false);
   const [qrBatch, setQrBatch] = useState(null);
   const [listening, setListening] = useState(false);
@@ -58,9 +49,7 @@ export function FarmerDashboard({ navigate }) {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
-      setForm((f) => ({ ...f, photo: reader.result }));
-    };
+    reader.onload = () => setForm((f) => ({ ...f, photo: reader.result }));
     reader.readAsDataURL(file);
   };
 
@@ -72,7 +61,7 @@ export function FarmerDashboard({ navigate }) {
     if (lower.includes('टमाटर') || lower.includes('tomato')) crop = 'Tomatoes';
     else if (lower.includes('आलू') || lower.includes('potato')) crop = 'Potatoes';
     else if (lower.includes('गेहूं') || lower.includes('wheat')) crop = 'Wheat';
-    else if (lower.includes('धान') || lower.includes('चावल') || lower.includes('paddy') || lower.includes('basmati')) crop = 'Basmati Paddy';
+    else if (lower.includes('धान') || lower.includes('चावल') || lower.includes('paddy')) crop = 'Basmati Paddy';
     else if (lower.includes('आम') || lower.includes('mango')) crop = 'Alphonso Mangoes';
     else if (lower.includes('प्याज') || lower.includes('onion')) crop = 'Onions';
     else if (lower.includes('सेब') || lower.includes('apple')) crop = 'Apples';
@@ -81,15 +70,14 @@ export function FarmerDashboard({ navigate }) {
       ...f,
       crop,
       quantity: numMatch ? Number(numMatch[1]) : f.quantity,
-      unit: lower.includes('क्विंटल') || lower.includes('quintal') ? 'quintal' : 'kg',
+      unit: lower.includes('क्विंटल') ? 'quintal' : 'kg',
     }));
-    showToast(`Hindi voice parsed: "${transcript}"`, 'info');
+    showToast(`Voice captured: "${transcript}"`, 'info');
   };
 
   const startHindiVoice = () => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      // Friendly fallback for browsers without Web Speech API
       const sample = HINDI_SAMPLE_PROMPTS[Math.floor(Math.random() * HINDI_SAMPLE_PROMPTS.length)];
       parseHindiVoice(sample.text);
       return;
@@ -101,19 +89,17 @@ export function FarmerDashboard({ navigate }) {
       recog.maxAlternatives = 1;
       setListening(true);
       recog.onresult = (event) => {
-        const text = event.results?.[0]?.[0]?.transcript || '';
-        parseHindiVoice(text);
+        parseHindiVoice(event.results?.[0]?.[0]?.transcript || '');
         setListening(false);
       };
       recog.onerror = () => {
         setListening(false);
-        showToast('Microphone unavailable — tap a quick Hindi prompt below!', 'warning');
+        showToast('Mic unavailable — tap a Hindi sample chip.', 'warning');
       };
       recog.onend = () => setListening(false);
       recog.start();
     } catch {
       setListening(false);
-      showToast('Voice API unavailable — use a quick Hindi prompt chip.', 'warning');
     }
   };
 
@@ -124,210 +110,151 @@ export function FarmerDashboard({ navigate }) {
     setCreateOpen(false);
     setVoiceTranscript('');
     setForm((f) => ({ ...f, notes: '', photo: '' }));
-    if (result && !result.offline) {
-      setQrBatch(result);
-    }
+    if (result && !result.offline) setQrBatch(result);
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 pb-16">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 pb-14">
       <SectionHeader
-        eyebrow={`Farmer Workspace · ${activeUser?.org || 'Green Valley Farm'}`}
-        title="Register Harvest Batches & QR Labels"
-        description="Create digital identities for every harvest lot, print tamper-evident QR labels, or save offline drafts when rural connectivity drops."
+        eyebrow="Farmer"
+        title="Harvest Batches"
+        description="Add a harvest lot to generate its Batch ID and printable QR code."
         actions={
           <>
             {offlineQueue.length > 0 && (
               <button
                 onClick={syncOfflineQueue}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-100 px-4 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-200"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#cf9c52] bg-[#f6e2be] px-4 py-2 text-sm font-bold text-[#6b410a] hover:bg-[#edd2a1]"
               >
                 <RefreshCw className="h-4 w-4" />
-                Sync {offlineQueue.length} Offline Draft{offlineQueue.length > 1 ? 's' : ''}
+                Sync {offlineQueue.length} Draft{offlineQueue.length > 1 ? 's' : ''}
               </button>
             )}
             <button
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#14532d]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#5c3a1e] px-4 py-2.5 text-sm font-bold text-[#faf4ec] hover:bg-[#432813]"
             >
               <Plus className="h-4 w-4" />
-              New Harvest Batch
+              New Batch
             </button>
           </>
         }
       />
 
-      {/* Offline Banner */}
       {offlineMode && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
-          <CloudOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-          <div className="text-sm">
-            <p className="font-bold">Offline-First Capture Active</p>
-            <p className="text-xs text-amber-900">
-              Any new harvest batch will be saved locally as a draft in your pending sync queue. Toggle Online in the top bar and click <strong>Sync Offline Drafts</strong> to publish & anchor hashes.
-            </p>
-          </div>
+        <div className="flex items-center gap-2.5 rounded-2xl border border-[#cf9c52] bg-[#f6e8cf] px-4 py-3 text-xs font-semibold text-[#6b410a]">
+          <CloudOff className="h-4 w-4 shrink-0" />
+          Offline mode is on. New batches will save as drafts until you reconnect.
         </div>
       )}
 
-      {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Sprout} label="Registered Batches" value={batches.length} sub="Unique FT-2026 IDs" tone="emerald" />
-        <StatCard icon={MapPin} label="Verified Farms" value={state?.farms.length || 0} sub="Off-chain contact privacy" tone="sky" />
-        <StatCard icon={QrCode} label="Total Harvest Logged" value={`${totalKg.toLocaleString('en-IN')} kg`} sub="Across active lots" tone="indigo" />
-        <StatCard
-          icon={CloudOff}
-          label="Offline Drafts"
-          value={offlineQueue.length}
-          sub={offlineQueue.length ? 'Waiting to sync' : 'All synced & hashed'}
-          tone={offlineQueue.length ? 'amber' : 'emerald'}
-        />
+      {/* Simple 3-stat summary */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard icon={Sprout} label="Batches" value={batches.length} tone="brown" />
+        <StatCard icon={QrCode} label="Total Harvest" value={`${totalKg.toLocaleString('en-IN')} kg`} tone="emerald" />
+        <StatCard icon={CloudOff} label="Pending Drafts" value={offlineQueue.length} tone={offlineQueue.length ? 'amber' : 'slate'} />
       </div>
 
-      {/* Offline Draft Queue */}
-      {offlineQueue.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50/50 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-base font-extrabold text-amber-950">
-                Pending Offline Drafts ({offlineQueue.length})
-              </h2>
-              <p className="text-xs text-amber-900/80">
-                Not yet anchored or visible publicly until synced and validated.
-              </p>
-            </div>
-            <button
-              onClick={syncOfflineQueue}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700"
-            >
-              <RefreshCw className="h-3.5 w-3.5" /> Sync Now
-            </button>
-          </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {offlineQueue.map((d) => (
-              <div key={d.draft_id} className="rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-xs">
-                <p className="font-bold text-[#142318]">{d.label}</p>
-                <p className="text-[11px] text-stone-500">Draft saved · Harvest {formatDate(d.data.harvest_date)}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {/* Batch List */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {batches.map((b) => {
-          const farm = state.farms.find((f) => f.farm_id === b.farm_id);
-          return (
-            <Card key={b.batch_id} className="overflow-hidden">
-              <div className="flex flex-col sm:flex-row">
-                <img
-                  src={b.photo}
-                  alt={b.crop}
-                  className="h-36 w-full object-cover sm:h-auto sm:w-36 shrink-0"
-                />
-                <div className="flex flex-1 flex-col justify-between p-4">
+      {/* Clean Batch Table/List */}
+      <Card className="overflow-hidden">
+        <div className="border-b border-[#e2d3bf] px-5 py-3.5">
+          <h2 className="font-display text-base font-bold text-[#2b1e14]">Your Batches</h2>
+        </div>
+        <div className="divide-y divide-[#e8dccb]">
+          {batches.map((b) => {
+            const farm = state.farms.find((f) => f.farm_id === b.farm_id);
+            return (
+              <div
+                key={b.batch_id}
+                className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:px-5"
+              >
+                <div className="flex items-center gap-3.5">
+                  <img
+                    src={b.photo}
+                    alt={b.crop}
+                    className="h-12 w-12 shrink-0 rounded-xl object-cover border border-[#d6c3ad]"
+                  />
                   <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-mono text-xs font-bold text-emerald-700">{b.batch_id}</p>
-                        <h3 className="font-display text-lg font-extrabold text-[#142318]">
-                          {b.crop}
-                        </h3>
-                      </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#7a4b25]">{b.batch_id}</span>
+                      <span className="font-display text-sm font-bold text-[#2b1e14]">{b.crop}</span>
                       <Badge label={b.status} />
                     </div>
-                    <p className="mt-1 text-xs text-stone-600">
-                      {b.quantity} {b.unit} · {b.grade} · {b.variety}
+                    <p className="mt-0.5 text-xs text-[#6f5741]">
+                      {b.quantity} {b.unit} · {farm ? `${farm.district}, ${farm.state}` : 'Farm'} · {formatDate(b.harvest_date)}
                     </p>
-                    <p className="mt-0.5 text-xs text-stone-500">
-                      {farm ? `${farm.name}, ${farm.district}, ${farm.state}` : 'Farm'} · {formatDate(b.harvest_date)}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setQrBatch(b)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#14532d]"
-                    >
-                      <QrCode className="h-3.5 w-3.5" />
-                      QR Label
-                    </button>
-                    <button
-                      onClick={() => navigate(`trace/${b.batch_id}`)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      Public Page
-                    </button>
                   </div>
                 </div>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
 
-      {/* Create Batch Modal */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setQrBatch(b)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#5c3a1e] px-3 py-1.5 text-xs font-bold text-[#faf4ec] hover:bg-[#432813]"
+                  >
+                    <QrCode className="h-3.5 w-3.5" /> QR Label
+                  </button>
+                  <button
+                    onClick={() => navigate(`trace/${b.batch_id}`)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#cbb49a] bg-white px-3 py-1.5 text-xs font-semibold text-[#4b3523] hover:bg-[#f2e8dc]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> View
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Add Batch Modal */}
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title={offlineMode ? 'Save Offline Harvest Draft' : 'Register New Harvest Batch'}
-        subtitle="Generates a unique Batch ID, QR code & SHA-256 record hash."
-        maxWidth="max-w-xl"
+        title={offlineMode ? 'Save Offline Draft' : 'New Harvest Batch'}
+        subtitle="Use the form or speak in Hindi to fill it quickly."
+        maxWidth="max-w-lg"
       >
-        {/* Hindi Voice Assistant Strip */}
-        <div className="mb-4 rounded-xl border border-emerald-200 bg-[#f2f8f0] p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold text-emerald-900">Hindi Voice Entry (आवाज़ से जोड़ें)</p>
-              <p className="text-[11px] text-emerald-800/80">
-                Speak e.g. "500 किलो टमाटर" or tap a quick Hindi sample below.
-              </p>
-            </div>
+        <div className="mb-4 rounded-xl border border-[#d6c3ad] bg-[#f1e5d5] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#4b3523]">Hindi Voice Entry</span>
             <button
               type="button"
               onClick={startHindiVoice}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                listening
-                  ? 'bg-red-600 text-white animate-pulse'
-                  : 'bg-emerald-700 text-white hover:bg-emerald-800'
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                listening ? 'bg-[#8c2d23] text-white animate-pulse' : 'bg-[#5c3a1e] text-[#faf4ec]'
               }`}
             >
               {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-              {listening ? 'Listening…' : 'Speak Hindi'}
+              {listening ? 'Listening…' : 'Speak'}
             </button>
           </div>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {HINDI_SAMPLE_PROMPTS.map((p) => (
               <button
                 key={p.text}
                 type="button"
                 onClick={() => parseHindiVoice(p.text)}
-                className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-900 hover:bg-emerald-100"
+                className="rounded-lg border border-[#d2bfa7] bg-[#faf4ec] px-2.5 py-1 text-[11px] font-semibold text-[#4b3523] hover:bg-[#e7d8c5]"
               >
-                🎙 "{p.text}"
+                {p.text}
               </button>
             ))}
           </div>
           {voiceTranscript && (
-            <p className="mt-2 font-mono text-[11px] text-emerald-800">
-              Captured: "{voiceTranscript}"
-            </p>
+            <p className="mt-2 font-mono text-[11px] text-[#5c3a1e]">Heard: "{voiceTranscript}"</p>
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-semibold text-stone-700">
+            <label className="block text-xs font-semibold text-[#4b3523]">
               Crop
               <input
                 list="crop-presets"
                 required
                 value={form.crop}
                 onChange={(e) => setForm({ ...form, crop: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#142318] focus:border-emerald-600 focus:outline-none"
-                placeholder="e.g. Tomatoes"
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
               />
               <datalist id="crop-presets">
                 {Object.keys(CROP_PRESETS).map((c) => (
@@ -335,124 +262,71 @@ export function FarmerDashboard({ navigate }) {
                 ))}
               </datalist>
             </label>
-            <label className="block text-xs font-semibold text-stone-700">
-              Variety
-              <input
-                value={form.variety}
-                onChange={(e) => setForm({ ...form, variety: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#142318] focus:border-emerald-600 focus:outline-none"
-                placeholder="e.g. Pusa Ruby"
-              />
-            </label>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="block text-xs font-semibold text-stone-700">
-              Quantity
+            <label className="block text-xs font-semibold text-[#4b3523]">
+              Quantity ({form.unit})
               <input
                 type="number"
                 min="1"
                 required
                 value={form.quantity}
                 onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#142318] focus:border-emerald-600 focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
               />
-            </label>
-            <label className="block text-xs font-semibold text-stone-700">
-              Unit
-              <select
-                value={form.unit}
-                onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-[#142318]"
-              >
-                <option value="kg">kg</option>
-                <option value="quintal">quintal</option>
-                <option value="crates">crates</option>
-                <option value="ton">ton</option>
-              </select>
-            </label>
-            <label className="block text-xs font-semibold text-stone-700">
-              Grade
-              <select
-                value={form.grade}
-                onChange={(e) => setForm({ ...form, grade: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-[#142318]"
-              >
-                <option value="Grade A">Grade A</option>
-                <option value="Export Grade">Export Grade</option>
-                <option value="Premium">Premium</option>
-                <option value="Grade B">Grade B</option>
-              </select>
             </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-semibold text-stone-700">
-              Farm Location
+            <label className="block text-xs font-semibold text-[#4b3523]">
+              Farm
               <select
                 value={form.farm_id}
                 onChange={(e) => setForm({ ...form, farm_id: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-[#142318]"
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
               >
                 {state?.farms.map((f) => (
                   <option key={f.farm_id} value={f.farm_id}>
-                    {f.name} — {f.district}, {f.state}
+                    {f.name} ({f.district})
                   </option>
                 ))}
               </select>
             </label>
-            <label className="block text-xs font-semibold text-stone-700">
+            <label className="block text-xs font-semibold text-[#4b3523]">
               Harvest Date
               <input
                 type="date"
                 required
                 value={form.harvest_date}
                 onChange={(e) => setForm({ ...form, harvest_date: e.target.value })}
-                className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#142318]"
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
               />
             </label>
           </div>
 
-          <label className="block text-xs font-semibold text-stone-700">
-            Optional Harvest Photo (stored off-chain)
-            <div className="mt-1 flex items-center gap-3">
-              <img
-                src={form.photo || getCropImage(form.crop)}
-                alt="Preview"
-                className="h-12 w-16 rounded-lg object-cover border border-stone-200"
-              />
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50">
-                <Upload className="h-3.5 w-3.5" />
-                Upload Photo
-                <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-              </label>
-            </div>
-          </label>
-
-          <label className="block text-xs font-semibold text-stone-700">
-            Handling Notes
-            <textarea
-              rows={2}
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="e.g. Packed in 25 kg ventilated crates."
-              className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-2 text-sm text-[#142318] focus:border-emerald-600 focus:outline-none"
+          <label className="flex items-center gap-3 text-xs font-semibold text-[#4b3523]">
+            <img
+              src={form.photo || getCropImage(form.crop)}
+              alt="Preview"
+              className="h-10 w-14 rounded-lg object-cover border border-[#d6c3ad]"
             />
+            <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-xs font-semibold hover:bg-[#f2e8dc]">
+              <Upload className="h-3.5 w-3.5" /> Optional Photo
+              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+            </span>
           </label>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+              className="rounded-xl border border-[#cbb49a] px-4 py-2 text-xs font-semibold text-[#4b3523]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-[#166534] px-5 py-2 text-xs font-bold text-white hover:bg-[#14532d]"
+              className="rounded-xl bg-[#5c3a1e] px-5 py-2 text-xs font-bold text-[#faf4ec] hover:bg-[#432813]"
             >
-              {offlineMode ? 'Save Offline Draft' : 'Create Batch & Generate QR'}
+              {offlineMode ? 'Save Draft' : 'Create Batch'}
             </button>
           </div>
         </form>

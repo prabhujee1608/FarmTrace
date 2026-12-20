@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Info, Sprout } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
-import { Navbar } from './components/Navbar';
+import { AppShell } from './components/AppShell';
 import { LandingPage } from './pages/LandingPage';
 import { CustomerTracePage } from './pages/CustomerTracePage';
 import { FarmerDashboard } from './pages/FarmerDashboard';
@@ -20,10 +20,10 @@ function ToastBanner() {
   const { toast } = useStore();
   if (!toast) return null;
   const styles = {
-    success: 'bg-[#14532d] text-white border-emerald-700',
-    warning: 'bg-amber-600 text-white border-amber-700',
-    error: 'bg-red-600 text-white border-red-700',
-    info: 'bg-slate-800 text-white border-slate-900',
+    success: 'bg-[#1f7a45] text-white border-[#176135]',
+    warning: 'bg-[#a26212] text-white border-[#824d0b]',
+    error: 'bg-[#8c2d23] text-white border-[#6b2119]',
+    info: 'bg-[#3d2c1e] text-[#faf4ec] border-[#2b1e14]',
   };
   const Icon =
     toast.tone === 'warning' || toast.tone === 'error'
@@ -66,12 +66,12 @@ function Shell() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f6f8f4] text-[#14532d]">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#166534] text-white shadow-md animate-pulse">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#ebe2d5] text-[#5c3a1e]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1f7a45] text-white shadow-md animate-pulse">
           <Sprout className="h-6 w-6" />
         </div>
         <p className="font-display text-sm font-bold tracking-wide">
-          Initializing FarmTrace & computing SHA-256 proofs…
+          Loading FarmTrace…
         </p>
       </div>
     );
@@ -98,21 +98,10 @@ function Shell() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f6f8f4]">
-      <Navbar route={route} navigate={navigate} />
-      <main className="flex-1">{content}</main>
-      <footer className="border-t border-[#dde5d8] bg-white py-6 text-center text-xs text-stone-500 no-print">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6">
-          <p className="font-semibold text-[#142318]">
-            FarmTrace · Agricultural Supply-Chain Transparency Prototype
-          </p>
-          <p>
-            Sample demo figures · Personal contact details kept off-chain · SHA-256 hashes verified client-side
-          </p>
-        </div>
-      </footer>
+    <AppShell route={route} navigate={navigate}>
+      {content}
       <ToastBanner />
-    </div>
+    </AppShell>
   );
 }
 
