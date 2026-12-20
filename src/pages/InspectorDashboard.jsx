@@ -165,14 +165,24 @@ export function InspectorDashboard({ navigate }) {
             </label>
           </div>
 
-          <label className="block text-xs font-semibold text-[#4b3523]">
-            Certificate Label
-            <input
-              value={form.evidence_label}
-              onChange={(e) => setForm({ ...form, evidence_label: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
-            />
-          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-[#4b3523]">
+              Certificate Label
+              <input
+                value={form.evidence_label}
+                onChange={(e) => setForm({ ...form, evidence_label: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-[#4b3523]">
+              Evidence URI (IPFS / Cloud)
+              <input
+                value={form.evidence_uri}
+                onChange={(e) => setForm({ ...form, evidence_uri: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 font-mono text-xs"
+              />
+            </label>
+          </div>
 
           <label className="block text-xs font-semibold text-[#4b3523]">
             Notes

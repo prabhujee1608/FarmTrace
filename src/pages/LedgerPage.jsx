@@ -87,6 +87,31 @@ export function LedgerPage({ navigate }) {
         </div>
       )}
 
+      {/* On-Chain vs Off-Chain Data Split (Blueprint Section 6) */}
+      <Card className="overflow-hidden">
+        <div className="border-b border-[#e2d3bf] px-5 py-3.5">
+          <h2 className="font-display text-base font-bold text-[#2b1e14]">
+            What Goes On-Chain vs Off-Chain
+          </h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#f1e5d5] text-[11px] uppercase tracking-wider text-[#6f5741]">
+              <tr>
+                <th className="px-5 py-2.5">On-Chain (Small Proof)</th>
+                <th className="px-5 py-2.5">Off-Chain (Full Information)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e8dccb]">
+              <tr><td className="px-5 py-2.5 font-medium text-[#2b1e14]">Batch ID &amp; creator reference</td><td className="px-5 py-2.5 text-[#6f5741]">Farmer contact details &amp; private profile data</td></tr>
+              <tr><td className="px-5 py-2.5 font-medium text-[#2b1e14]">Event type &amp; event reference</td><td className="px-5 py-2.5 text-[#6f5741]">Full inspection reports &amp; certificates</td></tr>
+              <tr><td className="px-5 py-2.5 font-medium text-[#2b1e14]">SHA-256 hash of the event record</td><td className="px-5 py-2.5 text-[#6f5741]">Photos, videos, invoices &amp; documents</td></tr>
+              <tr><td className="px-5 py-2.5 font-medium text-[#2b1e14]">Timestamp / tx reference</td><td className="px-5 py-2.5 text-[#6f5741]">Detailed prices &amp; confidential contracts</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
       <Card className="overflow-hidden bg-[#2b1a0f] text-[#f5e7d5]">
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
           <span className="font-mono text-xs font-semibold text-[#ebc48e]">contracts/FarmTrace.sol</span>

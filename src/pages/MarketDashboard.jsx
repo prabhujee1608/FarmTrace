@@ -132,16 +132,38 @@ export function MarketDashboard({ navigate }) {
               <option value="Retail Shelf Price">Retail Shelf Price</option>
             </select>
           </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-xs font-semibold text-[#4b3523]">
+              Amount (₹ per {form.unit})
+              <input
+                type="number"
+                min="1"
+                step="0.5"
+                required
+                value={form.amount}
+                onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 font-mono text-sm font-bold"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-[#4b3523]">
+              Quantity ({form.unit})
+              <input
+                type="number"
+                min="1"
+                required
+                value={form.quantity}
+                onChange={(e) => setForm({ ...form, quantity: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 font-mono text-sm"
+              />
+            </label>
+          </div>
           <label className="block text-xs font-semibold text-[#4b3523]">
-            Amount (₹ per {form.unit})
+            Disclosure Note
             <input
-              type="number"
-              min="1"
-              step="0.5"
-              required
-              value={form.amount}
-              onChange={(e) => setForm({ ...form, amount: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 font-mono text-sm font-bold"
+              value={form.note}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
+              placeholder="e.g. Disclosed wholesale price"
+              className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
             />
           </label>
           <div className="flex justify-end gap-2 pt-2">

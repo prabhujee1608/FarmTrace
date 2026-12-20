@@ -161,6 +161,32 @@ export function CustomerTracePage({ batchId, navigate }) {
                 <MapPin className="h-3.5 w-3.5 text-[#7a4b25]" />
                 {farm ? `${farm.district}, ${farm.state}` : 'Verified Farm'} · {batch.quantity} {batch.unit} · {formatDate(batch.harvest_date)}
               </p>
+              {/* Explicit Trust Labels (Blueprint Section 11) */}
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#cce0cc] bg-[#e6f1e6] px-2.5 py-0.5 text-[10px] font-bold text-[#1f7a45]">
+                  <CheckCircle2 className="h-3 w-3" /> Recorded
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                    checks.length > 0
+                      ? 'border-[#c8dee8] bg-[#e4eff4] text-[#22647e]'
+                      : 'border-[#d9cbb9] bg-[#f4ece0] text-[#755e49]'
+                  }`}
+                >
+                  <ClipboardCheck className="h-3 w-3" />
+                  {checks.length > 0 ? 'Inspected' : 'Pending Inspection'}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                    checks.some((c) => Boolean(c.evidence_uri))
+                      ? 'border-[#d6c9e4] bg-[#ece6f3] text-[#513c7a]'
+                      : 'border-[#d9cbb9] bg-[#f4ece0] text-[#755e49]'
+                  }`}
+                >
+                  <FileCheck2 className="h-3 w-3" />
+                  {checks.some((c) => Boolean(c.evidence_uri)) ? 'Certificate Attached' : 'No Certificate'}
+                </span>
+              </div>
             </div>
           </div>
           {qrUrl && (
@@ -205,6 +231,7 @@ export function CustomerTracePage({ batchId, navigate }) {
           <div className="space-y-3">
             {auditEvents.map((evt) => {
               const Icon = getEventIcon(evt.event_type);
+              const actor = state.users.find((u) => u.user_id === evt.actor_id);
               const v = verification[evt.event_id];
               const isTampered = Boolean(evt.payload?._tampered_demo);
               return (
@@ -227,6 +254,7 @@ export function CustomerTracePage({ batchId, navigate }) {
                       )}
                     </div>
                     <p className="mt-0.5 text-[11px] text-[#7a6149]">
+                      {actor ? `${actor.name} (${actor.org}) · ` : ''}
                       {formatDateTime(evt.created_at)} · SHA-256: <span className="font-mono">{shortHash(evt.record_hash, 8, 6)}</span>
                     </p>
                     {evt.event_id === auditEvents[0]?.event_id && (
@@ -299,6 +327,10 @@ export function CustomerTracePage({ batchId, navigate }) {
             </div>
           </Card>
         </div>
+      </div>
+
+      <div className="rounded-xl border border-[#d9cbb9] bg-[#f4ece0] px-4 py-3 text-xs text-[#5b4634]">
+        <strong className="text-[#231a13]">Important note:</strong> A hash proof prevents silent editing after submission, but does not by itself prove physical crop authenticity. Private contact details stay off-chain; lab checks and tamper-evident QR seals remain essential.
       </div>
 
       <QrLabelModal open={qrOpen} onClose={() => setQrOpen(false)} batch={batch} farm={farm} onOpenTrace={() => setQrOpen(false)} />

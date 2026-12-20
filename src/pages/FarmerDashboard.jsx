@@ -246,7 +246,7 @@ export function FarmerDashboard({ navigate }) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <label className="block text-xs font-semibold text-[#4b3523]">
               Crop
               <input
@@ -263,7 +263,7 @@ export function FarmerDashboard({ navigate }) {
               </datalist>
             </label>
             <label className="block text-xs font-semibold text-[#4b3523]">
-              Quantity ({form.unit})
+              Quantity
               <input
                 type="number"
                 min="1"
@@ -272,6 +272,19 @@ export function FarmerDashboard({ navigate }) {
                 onChange={(e) => setForm({ ...form, quantity: e.target.value })}
                 className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
               />
+            </label>
+            <label className="block text-xs font-semibold text-[#4b3523]">
+              Unit
+              <select
+                value={form.unit}
+                onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#cbb49a] bg-white px-3 py-2 text-sm"
+              >
+                <option value="kg">kg</option>
+                <option value="quintal">quintal</option>
+                <option value="crates">crates</option>
+                <option value="ton">ton</option>
+              </select>
             </label>
           </div>
 

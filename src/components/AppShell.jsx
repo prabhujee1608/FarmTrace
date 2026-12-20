@@ -189,7 +189,17 @@ export function AppShell({ route, navigate, children }) {
                       }`}
                     >
                       <span className="truncate font-semibold">{u.name}</span>
-                      <span className="ml-2 shrink-0 text-[10px] text-[#755e49]">{rm.short}</span>
+                      <span
+                        className={`ml-2 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                          u.verification_status === 'Verified'
+                            ? 'bg-[#e3eee1] text-[#1f7a45]'
+                            : u.verification_status === 'Suspended'
+                            ? 'bg-[#f9e1de] text-[#8c2d23]'
+                            : 'bg-[#f9ecd3] text-[#8a5214]'
+                        }`}
+                      >
+                        {rm.short} · {u.verification_status === 'Verified' ? '✓' : u.verification_status}
+                      </span>
                     </button>
                   );
                 })}
@@ -278,7 +288,23 @@ export function AppShell({ route, navigate, children }) {
           </div>
         </header>
 
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          {activeUser && activeUser.verification_status !== 'Verified' && (
+            <div className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#e0b872] bg-[#f9ecd3] px-4 py-2.5 text-xs font-semibold text-[#6b410a] sm:mx-6 no-print">
+              <span>
+                RBAC Notice: <strong>{activeUser.name}</strong> is currently{' '}
+                <strong>{activeUser.verification_status}</strong>. Admin verification is required before official records are approved.
+              </span>
+              <button
+                onClick={() => navigate('admin')}
+                className="shrink-0 rounded-lg bg-[#6b4423] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#523217]"
+              >
+                Open Admin
+              </button>
+            </div>
+          )}
+          {children}
+        </main>
 
         <footer className="border-t border-[#ddd1c1] bg-[#f4ece0] px-6 py-4 text-center text-[11px] text-[#755e49] sm:flex sm:items-center sm:justify-between no-print">
           <span className="font-semibold text-[#3f2f22]">FarmTrace · Supply-Chain Transparency</span>
